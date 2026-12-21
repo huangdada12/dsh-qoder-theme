@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Qoder-style conversation",
+    "description": "Restyled conversation area inspired by Qoder CN desktop: clean sans-serif type, soft grey rounded user bubbles, document-like assistant answers, a floating chat card and a resizable sidebar that remembers its width locally. While a task runs, only the latest process group stays open; process groups fold into compact tool-count rows. With the standard work-step display, replies may end with an optional suggested next request shown as “Tab to fill” in an empty composer (fills the draft, never sends). Adds one system-prompt section for that suggestion protocol; no network requests and no session content is read or sent. Disable the plugin to restore the original look."
+  }
+}
