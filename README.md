@@ -47,7 +47,7 @@
 
 ## 安装
 
-需要 DeepSeek Harness **0.3.0-rc.4 或更高的 0.3.x**（在 0.3.0-rc.4 上测试）。
+需要 DeepSeek Harness **0.3.0-rc.4 或更高的 0.3.x，或 0.4.0-rc.1 或更高的 0.4.x**（在 0.3.0-rc.4 与 0.4.0-rc.1 上测试）。
 
 **在插件市场安装**：DSH 已安装 `dshmarket` 时，打开插件市场搜索 `dsh-qoder-theme` 安装；安装或更新新增 bundle 后按提示重启 DSH。
 
@@ -81,7 +81,9 @@ Desktop 使用 `desktop` profile；Web 或其它 profile 换成对应名字。�
 
 ## 兼容性与已知限制
 
-- 在 **DSH 0.3.0-rc.4** 上实测通过（运行中的样式注入、侧栏拖拽与折叠、过程折叠、字号跟随、Tab 填入）。引擎范围按 `^0.3.0-rc.4` 声明；更新的 DSH 版本若改变前端实现，可能需要更新。
+- **DSH 0.4.0-rc.1（2026-12-28）**：`engines.dsh` 从 `^0.3.0-rc.4` 扩为 `^0.3.0-rc.4 || ^0.4.0-rc.1`，解决升级后被判定不兼容而拒绝加载的问题。重载后启用成功，主题样式注入与外观生效（画布 `#f6f6f6`、白色悬浮卡片、侧栏文件夹图标与宽度覆盖均可见）；插件依赖的侧栏、布局、对话、代码块类名与 DOM 属性在该版本中均仍存在。侧栏拖拽的 160–280px 范围保持插件自己的设置，不随 0.4.0 的原生范围（264–420px）变化。
+- **DSH 0.3.0-rc.4**：原始实测通过（运行中的样式注入、侧栏拖拽与折叠、过程折叠、字号跟随、Tab 填入）。
+- 0.4.0-rc.1 是预发布版；若后续 0.4.x 改动前端实现，仍可能需要更新。
 - 这是针对 DSH Web GUI 前端 DOM 的覆盖：依赖 `data-chat-flow`、`data-step-process`、`data-chat-running`、`data-composer-input`、`aria-expanded` 等属性及部分样式约定触发原生控件。Host 半侧只调用公开的 system prompt section 注册；前端重构仍可能让样式、折叠或提示失效。
 - 亮色主题按 Qoder 桌面端逐项调校；暗色主题提供变量映射，但未逐一目测每个区域。
 - 自动折叠通过模拟点击 DSH 原生按钮实现，点击时临时屏蔽按钮聚焦以免抢走输入框焦点；不改 React 状态以外的数据。
@@ -110,4 +112,4 @@ npm pack --dry-run
 
 ## English
 
-An unofficial DeepSeek Harness theme inspired by Qoder CN desktop. It restyles typography, user bubbles, assistant replies and the floating chat card; adds a draggable, locally remembered sidebar width; folds process groups around the model's own output; and shows a **Tab to fill** hint when the model offers an optional next request via a hidden `qoder-suggest` fence. It makes no network requests, collects no telemetry and reads no session content. It registers one small system-prompt section describing the suggestion format. Requires DSH `^0.3.0-rc.4` and the standard work-step display. Install with `dsh plugin --profile desktop add github:huangdada12/dsh-qoder-theme`, then restart DSH. MIT licensed.
+An unofficial DeepSeek Harness theme inspired by Qoder CN desktop. It restyles typography, user bubbles, assistant replies and the floating chat card; adds a draggable, locally remembered sidebar width; folds process groups around the model's own output; and shows a **Tab to fill** hint when the model offers an optional next request via a hidden `qoder-suggest` fence. It makes no network requests, collects no telemetry and reads no session content. It registers one small system-prompt section describing the suggestion format. Requires DSH `^0.3.0-rc.4 || ^0.4.0-rc.1` and the standard work-step display. Install with `dsh plugin --profile desktop add github:huangdada12/dsh-qoder-theme`, then restart DSH. MIT licensed.

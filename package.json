@@ -1,6 +1,6 @@
 {
   "name": "dsh-qoder-theme",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Qoder-style conversation theme for DeepSeek Harness: typography, message bubbles, process folding, a resizable sidebar and Tab-to-fill follow-up suggestions.",
   "type": "module",
   "license": "MIT",
@@ -23,7 +23,7 @@
     "qoder"
   ],
   "engines": {
-    "dsh": "^0.3.0-rc.4"
+    "dsh": "^0.3.0-rc.4 || ^0.4.0-rc.1"
   },
   "exports": {
     ".": "./index.js",
