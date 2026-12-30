@@ -36,10 +36,11 @@
 
 ````text
 ```qoder-suggest
-{"label":"运行测试","text":"帮我运行测试并检查结果"}
+{"qoder-suggest":{"label":"运行测试","text":"帮我运行测试并检查结果"}}
 ```
 ````
 
+- **格式**：JSON 顶层必须且只能有 `qoder-suggest` 一个键，其值包含 `label` 与 `text` 两个字符串字段。插件按这个严格结构识别，不依赖代码块标题（DSH 0.4.x 对未知语言统一显示「代码块」）。旧版 `{"label":"…","text":"…"}` 双键格式仍兼容历史消息。
 - **怎么出现**：这是一个可选的模型输出，不保证每轮都有。插件在 system prompt 里注册一个小 section（`qoder-theme:qoder-suggest-protocol`）说明这个格式；模型没有推荐时不写。
 - **隐藏与显示**：该围栏不会显示在正文里。只认最后一条用户消息之后最近的一个合法建议；当输入框为空且没有 chip、附件或图片时，在输入框卡片上方显示 `Tab 填入：<label>`。
 - **按 Tab**：焦点在空输入框、没有按 Shift/Ctrl/Alt/Meta 时，按 Tab 会把 `text` 填进草稿并把焦点交给输入框——**只填入，不发送**。输入框已有内容时不拦截 Tab，保持正常的焦点切换。
@@ -47,7 +48,7 @@
 
 ## 安装
 
-需要 DeepSeek Harness **0.3.0-rc.4 或更高的 0.3.x，或 0.4.0-rc.1 或更高的 0.4.x**（在 0.3.0-rc.4 与 0.4.0-rc.1 上测试）。
+需要 DeepSeek Harness **0.3.0-rc.4 或更高的 0.3.x，或 0.4.0-rc.1 或更高的 0.4.x**（在 0.3.0-rc.4、0.4.0-rc.1 与 0.4.1-alpha.1 上测试）。
 
 **在插件市场安装**：DSH 已安装 `dshmarket` 时，打开插件市场搜索 `dsh-qoder-theme` 安装；安装或更新新增 bundle 后按提示重启 DSH。
 
@@ -76,14 +77,15 @@ Desktop 使用 `desktop` profile；Web 或其它 profile 换成对应名字。�
 
 - **不联网**：插件没有依赖、没有构建步骤；`client.js` 不调用 `fetch`/XHR/WebSocket，不上报遥测，不读取或发送会话内容。
 - **只写本地**：浏览器里只写一个 `localStorage` 键 `dsh.qoder.sidebarWidth`（纯数字）。字体、字号等设置由 DSH 自己保存。
-- **会进入模型请求的内容**：启用期间，Host 半侧会在 system prompt 末尾加入一段 9 行的「推荐操作 · Tab 填入」说明。它是固定的协议文字，不包含会话内容；停用插件后该 section 随即移除。
+- **会进入模型请求的内容**：启用期间，Host 半侧会在 system prompt 末尾加入一段 10 行的「推荐操作 · Tab 填入」说明。它是固定的协议文字，不包含会话内容；停用插件后该 section 随即移除。
 - **停用/卸载**：在「插件」页关闭，注入的样式、事件监听、提示浮层和提示词 section 都会移除，界面回到 DSH 原生外观。
 
 ## 兼容性与已知限制
 
 - **DSH 0.4.0-rc.1（2026-12-28）**：`engines.dsh` 从 `^0.3.0-rc.4` 扩为 `^0.3.0-rc.4 || ^0.4.0-rc.1`，解决升级后被判定不兼容而拒绝加载的问题。重载后启用成功，主题样式注入与外观生效（画布 `#f6f6f6`、白色悬浮卡片、侧栏文件夹图标与宽度覆盖均可见）；插件依赖的侧栏、布局、对话、代码块类名与 DOM 属性在该版本中均仍存在。侧栏拖拽的 160–280px 范围保持插件自己的设置，不随 0.4.0 的原生范围（264–420px）变化。
+- **DSH 0.4.1-alpha.1（2026-12-30，0.1.2）**：`engines.dsh` 增加 `^0.4.1-alpha.1` 分支。修复 DSH 0.4.x 代码块工具栏统一显示「代码块」后推荐围栏无法识别的问题：客户端改为校验约定的 JSON 结构（顶层唯一键 `qoder-suggest`），旧的 `{label,text}` 双键消息仍可识别；提示词同步升级为新结构。
 - **DSH 0.3.0-rc.4**：原始实测通过（运行中的样式注入、侧栏拖拽与折叠、过程折叠、字号跟随、Tab 填入）。
-- 0.4.0-rc.1 是预发布版；若后续 0.4.x 改动前端实现，仍可能需要更新。
+- 0.4.x 目前测试的是 0.4.0-rc.1 与 0.4.1-alpha.1 预发布版；若后续 0.4.x 改动前端实现，仍可能需要更新。
 - 这是针对 DSH Web GUI 前端 DOM 的覆盖：依赖 `data-chat-flow`、`data-step-process`、`data-chat-running`、`data-composer-input`、`aria-expanded` 等属性及部分样式约定触发原生控件。Host 半侧只调用公开的 system prompt section 注册；前端重构仍可能让样式、折叠或提示失效。
 - 亮色主题按 Qoder 桌面端逐项调校；暗色主题提供变量映射，但未逐一目测每个区域。
 - 自动折叠通过模拟点击 DSH 原生按钮实现，点击时临时屏蔽按钮聚焦以免抢走输入框焦点；不改 React 状态以外的数据。
@@ -112,4 +114,4 @@ npm pack --dry-run
 
 ## English
 
-An unofficial DeepSeek Harness theme inspired by Qoder CN desktop. It restyles typography, user bubbles, assistant replies and the floating chat card; adds a draggable, locally remembered sidebar width; folds process groups around the model's own output; and shows a **Tab to fill** hint when the model offers an optional next request via a hidden `qoder-suggest` fence. It makes no network requests, collects no telemetry and reads no session content. It registers one small system-prompt section describing the suggestion format. Requires DSH `^0.3.0-rc.4 || ^0.4.0-rc.1` and the standard work-step display. Install with `dsh plugin --profile desktop add github:huangdada12/dsh-qoder-theme`, then restart DSH. MIT licensed.
+An unofficial DeepSeek Harness theme inspired by Qoder CN desktop. It restyles typography, user bubbles, assistant replies and the floating chat card; adds a draggable, locally remembered sidebar width; folds process groups around the model's own output; and shows a **Tab to fill** hint when the model offers an optional next request via a hidden `qoder-suggest` fence. It makes no network requests, collects no telemetry and reads no session content. It registers one small system-prompt section describing the suggestion format (a `qoder-suggest` fence whose JSON has the single top-level key `qoder-suggest` with `label` and `text`; legacy `label`/`text` payloads are also recognised). Requires DSH `^0.3.0-rc.4 || ^0.4.0-rc.1 || ^0.4.1-alpha.1` and the standard work-step display. Install with `dsh plugin --profile desktop add github:huangdada12/dsh-qoder-theme`, then restart DSH. MIT licensed.

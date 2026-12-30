@@ -574,6 +574,7 @@ html body [data-qoder-suggest-hint] .qoder-suggest-label {
       // —— 推荐操作：模型在回复末尾用 ```qoder-suggest JSON 围栏推荐一个下一步操作。
       //    围栏在界面里隐藏；输入框为空时显示「Tab 填入」提示，按 Tab 把 text 填进输入框。
       const SUGGEST_LANG = 'qoder-suggest'
+      const suggestionCache = new WeakMap()
 
       function composerInput() {
         return document.querySelector('[data-composer-input]')
@@ -587,31 +588,54 @@ html body [data-qoder-suggest-hint] .qoder-suggest-label {
         return !ed.querySelector('[contenteditable="false"], img, [data-lexical-decorator]')
       }
 
+      /**
+       * 推荐协议 v2：{"qoder-suggest":{"label":"…","text":"…"}}。
+       * 顶层键唯一，避免把正文里普通的 {label,text} JSON 示例误判成推荐。
+       * 旧版 {"label":"…","text":"…"}（仅这两个键）仍然识别，用于兼容历史消息。
+       */
+      function suggestionOf(data) {
+        if (!data || typeof data !== 'object' || Array.isArray(data)) return null
+        const keys = Object.keys(data)
+        let payload = null
+        if (keys.length === 1 && keys[0] === SUGGEST_LANG) payload = data[SUGGEST_LANG]
+        else if (keys.length === 2 && keys.includes('label') && keys.includes('text')) payload = data
+        if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null
+        const payloadKeys = Object.keys(payload)
+        if (payloadKeys.some((k) => k !== 'label' && k !== 'text')) return null
+        const text = typeof payload.text === 'string' ? payload.text.trim() : ''
+        if (!text || text.length > 2000) return null
+        let label = typeof payload.label === 'string' ? payload.label.trim() : ''
+        if (label.length > 24) label = label.slice(0, 24) + '…'
+        return { text, label: label || text.slice(0, 16) }
+      }
+
       function parseSuggestion(block) {
         const codeEl = block.querySelector('pre code') || block.querySelector('code')
         if (!codeEl) return null
         const raw = (codeEl.textContent || '').replace(/\u200B/g, '').trim()
-        if (!raw) return null
-        try {
-          const data = JSON.parse(raw)
-          if (!data || typeof data !== 'object') return null
-          const text = typeof data.text === 'string' ? data.text.trim() : ''
-          if (!text || text.length > 2000) return null
-          let label = typeof data.label === 'string' ? data.label.trim() : ''
-          if (label.length > 24) label = label.slice(0, 24) + '…'
-          return { text, label: label || text.slice(0, 16) }
-        } catch (_) { return null }
+        const cached = suggestionCache.get(block)
+        if (cached && cached.raw === raw) return cached.parsed
+        let parsed = null
+        // 0.4.x 的代码块工具栏对未知语言统一显示「代码块」，不再暴露 qoder-suggest 字样，
+        // 所以按约定 JSON 结构识别；长度上限避免对普通大段 JSON 做无谓解析。
+        if (raw && raw.length <= 16000 && raw.charCodeAt(0) === 123 && raw.charCodeAt(raw.length - 1) === 125) {
+          try { parsed = suggestionOf(JSON.parse(raw)) } catch (_) { parsed = null }
+        }
+        suggestionCache.set(block, { raw, parsed })
+        return parsed
       }
 
       function findSuggestion() {
-        const blocks = Array.from(document.querySelectorAll('.md-code-block')).filter((b) => {
-          const banner = b.querySelector('[data-code-block-banner]')
-          if (!banner) return false
-          const lang = banner.querySelector('[data-text-interaction-exclude]')
-          return !!lang && lang.textContent.trim() === SUGGEST_LANG
-        })
-        // 推荐块无论是否可用都不显示在正文里
-        for (const b of blocks) if (!b.hasAttribute('data-qoder-suggest-block')) b.setAttribute('data-qoder-suggest-block', '')
+        const all = Array.from(document.querySelectorAll('[data-chat-flow] .md-code-block'))
+        const blocks = []
+        for (const b of all) {
+          const valid = parseSuggestion(b) !== null
+          const marked = b.hasAttribute('data-qoder-suggest-block')
+          // 推荐块无论是否可用都不显示在正文里；不再符合结构的块恢复显示
+          if (valid && !marked) b.setAttribute('data-qoder-suggest-block', '')
+          else if (!valid && marked) b.removeAttribute('data-qoder-suggest-block')
+          if (valid) blocks.push(b)
+        }
         if (blocks.length === 0) return null
         const block = blocks[blocks.length - 1]
         // 只认当前这一轮（最后一条用户消息之后）的建议，旧轮次的不再显示
