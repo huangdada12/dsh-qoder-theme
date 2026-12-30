@@ -1,6 +1,6 @@
 # dsh-qoder-theme · Qoder 风格对话
 
-把 DeepSeek Harness Web GUI 的对话区改成 Qoder CN 桌面端的阅读风格：干净的无衬线字体、浅灰圆角用户气泡、文档式助手回答、悬浮卡片和可拖宽的侧栏。任务运行时只展开最新的过程组，结束后把各过程组折成一条「执行工具 N 次」。模型还可以在回答末尾附一个下一步建议，在空输入框上显示「Tab 填入」，按一下 Tab 就把请求填进草稿。
+把 DeepSeek Harness Web GUI 的对话区改成 Qoder CN 桌面端的阅读风格：干净的无衬线字体、浅灰圆角用户气泡、文档式助手回答、悬浮卡片和可拖宽的侧栏。任务运行时只展开最新的过程组，结束后把各过程组折成一条「执行工具 N 次」。模型还可以在回答末尾附一个下一步建议，空输入框里会用它替换默认占位文案并显示「Tab 填入」，按一下 Tab 就把请求填进草稿。
 
 非官方社区插件，与 DeepSeek、Qoder 均无隶属关系；只改浏览器里的外观与交互，不改 DSH 安装包、会话数据或模型供应商。
 
@@ -42,7 +42,7 @@
 
 - **格式**：JSON 顶层必须且只能有 `qoder-suggest` 一个键，其值包含 `label` 与 `text` 两个字符串字段。插件按这个严格结构识别，不依赖代码块标题（DSH 0.4.x 对未知语言统一显示「代码块」）。旧版 `{"label":"…","text":"…"}` 双键格式仍兼容历史消息。
 - **怎么出现**：这是一个可选的模型输出，不保证每轮都有。插件在 system prompt 里注册一个小 section（`qoder-theme:qoder-suggest-protocol`）说明这个格式；模型没有推荐时不写。
-- **隐藏与显示**：该围栏不会显示在正文里。只认最后一条用户消息之后最近的一个合法建议；当输入框为空且没有 chip、附件或图片时，在输入框卡片上方显示 `Tab 填入：<label>`。
+- **隐藏与显示**：该围栏不会显示在正文里。只认最后一条用户消息之后最近的一个合法建议；当输入框为空且没有 chip、附件或图片时，隐藏输入框的原生占位文案（「发消息或创建任务…」），并在它的位置显示同样式的纯文字提示 `Tab 填入：<label>`。提示位于输入框内部、与原生占位文案左对齐，字体、字号、行高与颜色都和原生占位一致（无边框、无背景、无键帽）；开始输入后恢复原生占位逻辑。
 - **按 Tab**：焦点在空输入框、没有按 Shift/Ctrl/Alt/Meta 时，按 Tab 会把 `text` 填进草稿并把焦点交给输入框——**只填入，不发送**。输入框已有内容时不拦截 Tab，保持正常的焦点切换。
 - **限制**：`label` 过长会截断到 24 个字符；`text` 为空或超过 2000 个字符的建议会被忽略。填入失败时会回退为派发一次 `text/plain` 粘贴事件。
 
@@ -78,12 +78,14 @@ Desktop 使用 `desktop` profile；Web 或其它 profile 换成对应名字。�
 - **不联网**：插件没有依赖、没有构建步骤；`client.js` 不调用 `fetch`/XHR/WebSocket，不上报遥测，不读取或发送会话内容。
 - **只写本地**：浏览器里只写一个 `localStorage` 键 `dsh.qoder.sidebarWidth`（纯数字）。字体、字号等设置由 DSH 自己保存。
 - **会进入模型请求的内容**：启用期间，Host 半侧会在 system prompt 末尾加入一段 10 行的「推荐操作 · Tab 填入」说明。它是固定的协议文字，不包含会话内容；停用插件后该 section 随即移除。
-- **停用/卸载**：在「插件」页关闭，注入的样式、事件监听、提示浮层和提示词 section 都会移除，界面回到 DSH 原生外观。
+- **停用/卸载**：在「插件」页关闭，注入的样式、事件监听、提示浮层和提示词 section 都会移除，原生占位文案恢复，界面回到 DSH 原生外观。
 
 ## 兼容性与已知限制
 
 - **DSH 0.4.0-rc.1（2026-12-28）**：`engines.dsh` 从 `^0.3.0-rc.4` 扩为 `^0.3.0-rc.4 || ^0.4.0-rc.1`，解决升级后被判定不兼容而拒绝加载的问题。重载后启用成功，主题样式注入与外观生效（画布 `#f6f6f6`、白色悬浮卡片、侧栏文件夹图标与宽度覆盖均可见）；插件依赖的侧栏、布局、对话、代码块类名与 DOM 属性在该版本中均仍存在。侧栏拖拽的 160–280px 范围保持插件自己的设置，不随 0.4.0 的原生范围（264–420px）变化。
 - **DSH 0.4.1-alpha.1（2026-12-30，0.1.2）**：`engines.dsh` 增加 `^0.4.1-alpha.1` 分支。修复 DSH 0.4.x 代码块工具栏统一显示「代码块」后推荐围栏无法识别的问题：客户端改为校验约定的 JSON 结构（顶层唯一键 `qoder-suggest`），旧的 `{label,text}` 双键消息仍可识别；提示词同步升级为新结构。
+- **0.1.3**：推荐提示从输入框上方移到输入框内部，占用原生占位文案的位置并替换它显示；提示为与原生占位同样式的纯文字，开始输入或建议消失时恢复原生占位文案。
+- **0.1.4**：修复发送消息时输入框文字先变小、落入会话后又恢复的问题。输入框字号规则改挂在不随发送状态变化的 `data-composer-input` 上（DSH 发送中会把 `contenteditable` 临设为 `false`，旧选择器因此失效并掉回原生 14px）。发送中 DSH 原生会暂时冻结输入框并等待服务端确认，确认后草稿才提交到会话；这是 DSH 自身的发送流程，不是主题引入的延迟，主题只保证这段等待期间字号与行高不跳动。
 - **DSH 0.3.0-rc.4**：原始实测通过（运行中的样式注入、侧栏拖拽与折叠、过程折叠、字号跟随、Tab 填入）。
 - 0.4.x 目前测试的是 0.4.0-rc.1 与 0.4.1-alpha.1 预发布版；若后续 0.4.x 改动前端实现，仍可能需要更新。
 - 这是针对 DSH Web GUI 前端 DOM 的覆盖：依赖 `data-chat-flow`、`data-step-process`、`data-chat-running`、`data-composer-input`、`aria-expanded` 等属性及部分样式约定触发原生控件。Host 半侧只调用公开的 system prompt section 注册；前端重构仍可能让样式、折叠或提示失效。
@@ -114,4 +116,4 @@ npm pack --dry-run
 
 ## English
 
-An unofficial DeepSeek Harness theme inspired by Qoder CN desktop. It restyles typography, user bubbles, assistant replies and the floating chat card; adds a draggable, locally remembered sidebar width; folds process groups around the model's own output; and shows a **Tab to fill** hint when the model offers an optional next request via a hidden `qoder-suggest` fence. It makes no network requests, collects no telemetry and reads no session content. It registers one small system-prompt section describing the suggestion format (a `qoder-suggest` fence whose JSON has the single top-level key `qoder-suggest` with `label` and `text`; legacy `label`/`text` payloads are also recognised). Requires DSH `^0.3.0-rc.4 || ^0.4.0-rc.1 || ^0.4.1-alpha.1` and the standard work-step display. Install with `dsh plugin --profile desktop add github:huangdada12/dsh-qoder-theme`, then restart DSH. MIT licensed.
+An unofficial DeepSeek Harness theme inspired by Qoder CN desktop. It restyles typography, user bubbles, assistant replies and the floating chat card; adds a draggable, locally remembered sidebar width; folds process groups around the model's own output; and shows a **Tab to fill** hint inside an empty composer in place of its default placeholder when the model offers an optional next request via a hidden `qoder-suggest` fence. It makes no network requests, collects no telemetry and reads no session content. It registers one small system-prompt section describing the suggestion format (a `qoder-suggest` fence whose JSON has the single top-level key `qoder-suggest` with `label` and `text`; legacy `label`/`text` payloads are also recognised). Requires DSH `^0.3.0-rc.4 || ^0.4.0-rc.1 || ^0.4.1-alpha.1` and the standard work-step display. Install with `dsh plugin --profile desktop add github:huangdada12/dsh-qoder-theme`, then restart DSH. MIT licensed.
